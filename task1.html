@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Seaside Bites — Real Menu</title>
+  <meta name="description" content="Seaside Bites — Fixed interactive navigation with live menu items, daily specials, and contact." />
+
+  <style>
+    /* ========== RESET ========== */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;line-height:1.4;color:#0b1220;background:#fbfdff;margin:0}
+
+    :root{
+      --nav-height:64px;
+      --accent:#ff6b6b; /* coral */
+      --dark:#0b1220;
+      --light-bg:rgba(255,255,255,0.95);
+    }
+
+    /* Header / Navbar */
+    header{position:fixed;inset:0 0 auto 0;height:var(--nav-height);z-index:1200;display:flex;align-items:center;justify-content:center;transform:translateY(-110%);animation:navSlide .65s cubic-bezier(.2,.9,.2,1) .12s forwards}
+    @keyframes navSlide{to{transform:none}}
+
+    .nav-wrap{width:100%;max-width:1200px;padding:0 20px;display:flex;align-items:center;gap:16px;justify-content:space-between;height:100%}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ff9a9a);display:inline-block}
+    .title{font-weight:800;color:var(--dark);letter-spacing:0.2px}
+
+    nav.site-nav{display:flex;gap:8px;align-items:center;justify-content:center;flex:1;margin-left:18px}
+    .nav-link{position:relative;display:inline-flex;align-items:center;padding:8px 12px;border-radius:8px;color:rgba(11,18,32,0.9);text-decoration:none;font-weight:700;font-size:15px;transition:background 180ms,color 180ms,transform 180ms;opacity:0;transform:translateY(-8px);animation:menuItemIn .52s forwards}
+    @keyframes menuItemIn{to{opacity:1;transform:none}}
+    .nav-link:hover{background:var(--light-bg);color:var(--dark);transform:translateY(-3px)}
+    .nav-link::after{content:"";position:absolute;left:10px;right:10px;height:3px;border-radius:3px;bottom:6px;transform:scaleX(0);transform-origin:left center;background:var(--accent);transition:transform 260ms cubic-bezier(.2,.9,.2,1),opacity 200ms;opacity:0}
+    .nav-link.active::after{transform:scaleX(1);opacity:1}
+
+    header.scrolled .nav-wrap{background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.9));backdrop-filter:blur(6px);box-shadow:0 8px 28px rgba(8,12,20,0.08);border-radius:10px}
+
+    .hamburger{display:none;border:0;background:none;padding:8px;border-radius:8px}
+    .hamburger .bar{width:20px;height:2px;background:var(--dark);display:block;margin:4px 0;transition:transform 220ms,opacity 180ms}
+
+    /* Layout */
+    main{padding-top:calc(var(--nav-height) + 18px)}
+    section{min-height:100vh;display:grid;place-items:center;padding:48px 20px}
+    .panel{width:100%;max-width:1100px;background:white;border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(12,20,40,0.04)}
+
+    h1{font-size:clamp(20px,4.2vw,34px);margin-bottom:8px}
+    p.lead{color:#475569}
+
+    /* Menu grid */
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+    .menu-card{border-radius:12px;padding:16px;border:1px solid rgba(15,23,42,0.04);display:flex;flex-direction:column;gap:10px}
+    .menu-card .name{font-weight:800}
+    .menu-card .desc{color:#546070;font-size:14px}
+    .price{margin-left:auto;font-weight:800;color:var(--accent)}
+    .badge{background:var(--accent);color:white;padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+
+    /* Specials */
+    .specials{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+    .special{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:linear-gradient(90deg,#fff5f5,#fffaf9);border:1px solid rgba(255,107,107,0.06)}
+
+    /* Contact */
+    .contact-grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    .contact-card{padding:14px;border-radius:12px;border:1px solid rgba(11,22,50,0.04)}
+
+    /* Responsive */
+    @media (max-width:880px){
+      nav.site-nav{position:fixed;top:var(--nav-height);left:0;right:0;background:rgba(255,255,255,0.98);backdrop-filter:blur(6px);flex-direction:column;padding:12px 14px;gap:8px;margin-left:0;border-bottom-left-radius:12px;border-bottom-right-radius:12px;box-shadow:0 10px 30px rgba(11,22,50,0.06);transform:translateY(-12px);opacity:0;pointer-events:none}
+      .nav-open nav.site-nav{transform:none;opacity:1;pointer-events:auto}
+      .hamburger{display:inline-flex}
+      .brand .title{display:none}
+      .nav-link{width:100%;justify-content:space-between;padding:12px}
+      .nav-link::after{left:18px;right:18px}
+      .contact-grid{grid-template-columns:1fr}
+    }
+
+    /* Accessibility focus */
+    .nav-link:focus{outline:3px solid rgba(255,107,107,0.14);outline-offset:4px}
+    .hamburger:focus{outline:3px solid rgba(255,107,107,0.14);outline-offset:4px}
+
+  </style>
+</head>
+<body>
+
+  <!-- Header / Navbar -->
+  <header id="siteHeader" aria-hidden="false">
+    <div class="nav-wrap">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <span class="title">Seaside Bites</span>
+      </div>
+
+      <button class="hamburger" id="hamburger" aria-label="Toggle navigation" aria-expanded="false">
+        <span class="bar"></span>
+        <span class="bar"></span>
+        <span class="bar"></span>
+      </button>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="#home" style="animation-delay:.7s">Home</a>
+        <a class="nav-link" href="#menu" style="animation-delay:.9s">Menu</a>
+        <a class="nav-link" href="#specials" style="animation-delay:1.05s">Specials</a>
+        <a class="nav-link" href="#contact" style="animation-delay:1.2s">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="hero" tabindex="-1">
+      <div class="panel">
+        <h1>Seaside Bites</h1>
+        <p class="lead">Fresh coastal flavors — view our menu below and find today’s specials.</p>
+
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <div class="badge">Open: 10:00 – 22:00</div>
+          <div class="badge" style="background:#0f172a;color:white">Reservations: +91 99999 00000</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU -->
+    <section id="menu" tabindex="-1">
+      <div class="panel">
+        <h2>Full Menu</h2>
+        <p class="lead">A selection of fresh starters, mains, and desserts prepared daily.</p>
+
+        <div class="menu-grid">
+          <div class="menu-card">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div>
+                <div class="name">Grilled Prawn Skewers</div>
+                <div class="desc">Marinated prawns, char-grilled and served with lemon aioli.</div>
+              </div>
+              <div class="price">₹349</div>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div>
+                <div class="name">Citrus Fish Tacos</div>
+                <div class="desc">Crisp fish, cabbage slaw, and zesty crema in soft tortillas.</div>
+              </div>
+              <div class="price">₹299</div>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div>
+                <div class="name">Seafood Paella (for 2)</div>
+                <div class="desc">Saffron rice with mussels, prawns, and calamari.</div>
+              </div>
+              <div class="price">₹799</div>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div>
+                <div class="name">Mango Mousse</div>
+                <div class="desc">Light mango mousse finished with toasted coconut.</div>
+              </div>
+              <div class="price">₹149</div>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div>
+                <div class="name">Classic Caesar Salad</div>
+                <div class="desc">Romaine, parmesan, herbed croutons and anchovy dressing.</div>
+              </div>
+              <div class="price">₹219</div>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div>
+                <div class="name">Buttery Garlic Naan</div>
+                <div class="desc">Stone-baked naan with herb garlic butter (3 pcs).</div>
+              </div>
+              <div class="price">₹99</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECIALS -->
+    <section id="specials" tabindex="-1">
+      <div class="panel">
+        <h2>Today's Specials</h2>
+        <div class="specials">
+          <div class="special">
+            <div style="flex:1">
+              <div style="font-weight:800">Lemon Herb Lobster Roll</div>
+              <div style="color:#566076">Buttered brioche with lemon-herb lobster salad.</div>
+            </div>
+            <div style="font-weight:800;color:var(--accent)">₹549</div>
+          </div>
+
+          <div class="special">
+            <div style="flex:1">
+              <div style="font-weight:800">Chili Garlic Calamari</div>
+              <div style="color:#566076">Crispy rings tossed in chili-garlic glaze.</div>
+            </div>
+            <div style="font-weight:800;color:var(--accent)">₹299</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" tabindex="-1">
+      <div class="panel">
+        <h2>Contact & Location</h2>
+        <div class="contact-grid">
+          <div class="contact-card">
+            <p><strong>Address</strong><br>Seaside Lane, Marine Drive, Cityname</p>
+            <p><strong>Phone</strong><br>+91 99999 00000</p>
+            <p><strong>Hours</strong><br>Daily: 10:00 — 22:00</p>
+          </div>
+
+          <div class="contact-card">
+            <p><strong>Make a Reservation</strong></p>
+            <form onsubmit="event.preventDefault();alert('Reservation request sent (demo)');" aria-label="Reservation form">
+              <div style="display:flex;gap:8px;margin-bottom:8px">
+                <input required placeholder="Name" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(11,22,50,0.06)" />
+                <input required placeholder="Phone" style="width:130px;padding:10px;border-radius:8px;border:1px solid rgba(11,22,50,0.06)" />
+              </div>
+              <div style="display:flex;gap:8px;margin-bottom:8px">
+                <input type="date" required style="padding:10px;border-radius:8px;border:1px solid rgba(11,22,50,0.06)" />
+                <input type="time" required style="padding:10px;border-radius:8px;border:1px solid rgba(11,22,50,0.06)" />
+              </div>
+              <button type="submit" style="background:var(--accent);color:white;padding:10px 12px;border-radius:10px;border:0;font-weight:800">Request Reservation</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function(){
+      const header = document.getElementById('siteHeader');
+      const nav = header.querySelector('.site-nav');
+      const links = Array.from(header.querySelectorAll('.nav-link'));
+      const sections = Array.from(document.querySelectorAll('main section'));
+      const hamburger = document.getElementById('hamburger');
+      const SCROLL_THRESHOLD = 40;
+
+      function debounce(fn, wait=10){let t;return (...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),wait)}}
+
+      function handleScroll(){
+        if(window.scrollY > SCROLL_THRESHOLD){header.classList.add('scrolled')} else {header.classList.remove('scrolled')}
+        const mid = window.scrollY + (window.innerHeight/2);
+        let currentId = sections[0].id;
+        for(const sec of sections){const top = sec.offsetTop;const bottom = top + sec.offsetHeight;if(mid >= top && mid < bottom){currentId = sec.id;break}}
+        links.forEach(link=>{const href = link.getAttribute('href');if(href === '#'+currentId){link.classList.add('active');link.setAttribute('aria-current','true')} else {link.classList.remove('active');link.removeAttribute('aria-current')}})
+      }
+
+      handleScroll();
+      window.addEventListener('scroll', debounce(handleScroll,12), {passive:true});
+      window.addEventListener('resize', debounce(handleScroll,50));
+
+      links.forEach(link=>{
+        link.addEventListener('click', (e)=>{
+          if(document.documentElement.classList.contains('nav-open')){document.documentElement.classList.remove('nav-open');hamburger.setAttribute('aria-expanded','false')}
+          const targetId = link.getAttribute('href').slice(1);const target = document.getElementById(targetId);if(target){setTimeout(()=>{target.focus({preventScroll:true})},300)}
+        })
+      });
+
+      hamburger.addEventListener('click', ()=>{const isOpen = document.documentElement.classList.toggle('nav-open');hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false')});
+
+      document.addEventListener('click', (ev)=>{if(!header.contains(ev.target) && document.documentElement.classList.contains('nav-open')){document.documentElement.classList.remove('nav-open');hamburger.setAttribute('aria-expanded','false')}});
+      document.addEventListener('keydown', (ev)=>{if(ev.key === 'Escape' && document.documentElement.classList.contains('nav-open')){document.documentElement.classList.remove('nav-open');hamburger.setAttribute('aria-expanded','false');hamburger.focus()}});
+    })();
+  </script>
+</body>
+</html>
